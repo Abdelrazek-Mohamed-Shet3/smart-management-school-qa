@@ -1,0 +1,16 @@
+# Node / Playwright artifacts
+automation-e2e/node_modules/
+automation-e2e/playwright-report/
+automation-e2e/test-results/
+automation-e2e/blob-report/
+
+# Python artifacts
+__pycache__/
+*.pyc
+.pytest_cache/
+automation/pytest-results.xml
+
+# OS / Editor
+.DS_Store
+~$*.docx
+~$*.xlsx

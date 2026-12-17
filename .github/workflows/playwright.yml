@@ -1,0 +1,92 @@
+name: Smart Management School QA Automation (CI/CD)
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  schedule:
+    # Daily automated regression audit at 06:00 UTC
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+    inputs:
+      target_url:
+        description: 'Target environment base URL'
+        required: false
+        default: 'https://smartmanagementschool.com'
+
+jobs:
+  playwright-e2e:
+    name: Playwright E2E UI & RBAC Suite (Chrome)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout QA repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+          cache-dependency-path: automation-e2e/package-lock.json
+
+      - name: Install Playwright dependencies
+        working-directory: automation-e2e
+        run: npm ci
+
+      - name: Install Chromium browser binary
+        working-directory: automation-e2e
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright E2E Suite (22 Scenarios)
+        working-directory: automation-e2e
+        env:
+          CI: 'true'
+          SMS_BASE_URL: ${{ github.event.inputs.target_url || 'https://smartmanagementschool.com' }}
+        run: npx playwright test
+
+      - name: Upload Playwright HTML Report
+        uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-html-report
+          path: automation-e2e/playwright-report/
+          retention-days: 30
+
+      - name: Upload Failure Screenshots, Traces & JUnit XML
+        uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-test-results
+          path: automation-e2e/test-results/
+          retention-days: 30
+
+  pytest-api-rbac-smoke:
+    name: Python Pytest HTTP & RBAC Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout QA repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Python test dependencies
+        run: python -m pip install --upgrade pip && pip install pytest requests beautifulsoup4
+
+      - name: Execute Live HTTP/RBAC Checks (13 Tests)
+        run: pytest -v --junitxml=automation/pytest-results.xml automation/test_sms_live_qa.py
+
+      - name: Upload Pytest JUnit Report
+        uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: pytest-junit-report
+          path: automation/pytest-results.xml
+          retention-days: 30
