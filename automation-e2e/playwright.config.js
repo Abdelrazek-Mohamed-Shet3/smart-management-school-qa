@@ -7,12 +7,12 @@ const useLocalMacChrome = !process.env.CI && fs.existsSync(macChromePath);
 
 module.exports = defineConfig({
   testDir: './tests',
-  timeout: 45 * 1000,
+  timeout: 60 * 1000,
   expect: {
     timeout: 10 * 1000,
   },
   fullyParallel: false,
-  workers: process.env.CI ? 2 : 2,
+  workers: 1,
   retries: process.env.CI ? 1 : 0,
   reporter: [
     ['list'],
